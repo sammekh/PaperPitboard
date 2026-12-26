@@ -33,7 +33,7 @@ jobs:
         with:
           enable-cache: false
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
