@@ -51,7 +51,8 @@ def build():
     sources = [s for p in libs if p.name not in DEVICE_LIBS for s in [*p.glob("*.cpp"), *p.glob("*.c")]]
     sources += [s for s in (ROOT / "src").rglob("*.cpp") if s.name not in DEVICE_ONLY]
     sources += [*TEST.glob("*.cpp"), *(TEST / "support").glob("*.cpp")]
-    flags = ["-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-private-field", "-include", str(TEST / "support" / "Shim.h"),
+    flags = ["-O1", "-g", "-ffp-contract=off", "-Wall", "-Wextra", "-Wno-unused-private-field",
+             "-include", str(TEST / "support" / "Shim.h"),
              *[f"-I{p}" for p in libs if p.name != "DnsServer"], f"-I{ROOT / 'src'}",
              f"-I{TEST}"]
     cxx, objects = compiler(), BUILD / "obj"

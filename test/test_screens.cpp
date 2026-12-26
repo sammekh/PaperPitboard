@@ -88,7 +88,7 @@ TEST(HomeInOtherMoments) {
 TEST(HomeBeforeASprintWithALowBattery) {
   begin();
   settings.clock12 = 1;
-  settings.setTimeZone("America/New_York");
+  settings.setTimeZone("Europe/Berlin");
   fake::battery = 8;
   fake::now = 1808681400;  // 2027-04-25, a week before the second race
   picture("home_sprint_low_battery");

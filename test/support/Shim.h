@@ -4,7 +4,9 @@
 // and some PCs' don't.
 #if defined(_WIN32) && defined(__cplusplus)
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 inline struct tm* gmtime_r(const time_t* t, struct tm* out) { return gmtime_s(out, t) == 0 ? out : nullptr; }
@@ -14,7 +16,10 @@ inline int setenv(const char* name, const char* value, int) { return _putenv_s(n
 // (UTC and Central European Time) are worked out here.
 inline bool centralEurope() {
   const char* z = getenv("TZ");
-  return z && z[0] == 'C' && z[1] == 'E' && z[2] == 'T';
+  if (!z || strncmp(z, "UTC", 3) == 0) return false;
+  if (strncmp(z, "CET", 3) == 0) return true;
+  fprintf(stderr, "test/support/Shim.h doesn't know the time zone %s on Windows\n", z);
+  exit(1);
 }
 inline time_t lastSundayAt1(int year, int month) {  // UTC
   struct tm t = {};
