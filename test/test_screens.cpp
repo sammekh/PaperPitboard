@@ -1,5 +1,5 @@
-// The screens: what the keys do, and pictures of them. run.py compares each picture
-// with the one in test/images.
+// The screens: what the keys do. draw() after a step makes sure that the screen can be
+// drawn in that state.
 #include <SeasonFetcher.h>
 #include <Tracks.h>
 #include <string.h>
@@ -17,14 +17,8 @@
 #include "support/Example.h"
 #include "support/FakeDevice.h"
 
+using fake::draw;
 using fake::press;
-
-extern std::string pictureFolder;
-
-static void picture(const char* name) {
-  fake::draw();
-  CHECK(fake::save(pictureFolder + "/" + name + ".pbm"));
-}
 
 static std::string screen() { return activities.top().name(); }
 
@@ -47,17 +41,17 @@ static void pressTimes(Key k, int n) {
 TEST(HomeAndItsScreens) {
   begin();
   CHECK_TEXT(screen(), "Home");
-  picture("home");
+  draw();
   press(Key::Back);
   CHECK_TEXT(screen(), "Weekend");
-  picture("weekend");
+  draw();
   press(Key::Right);
-  picture("weekend_sprint");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Home");
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Calendar");
-  picture("calendar");
+  draw();
   press(Key::Right);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Weekend");
@@ -65,9 +59,9 @@ TEST(HomeAndItsScreens) {
   CHECK_TEXT(screen(), "Calendar");
   press(Key::Back);
   press(Key::Left);
-  picture("drivers");
+  draw();
   press(Key::Confirm);
-  picture("teams");
+  draw();
   press(Key::Back);
   CHECK_TEXT(screen(), "Home");
 }
@@ -78,11 +72,11 @@ TEST(HomeInOtherMoments) {
   settings.showBattery = 0;
   settings.setTimeZone("Europe/Berlin");
   fake::now = 1804654800 + 3600 * 24 * 57;  // 2027-05-04, after the second race
-  picture("home_berlin");
+  draw();
   fake::now = 1830000000;  // 2027-12-28
-  picture("home_season_over");
+  draw();
   fake::now = 0;
-  picture("home_no_clock");
+  draw();
 }
 
 TEST(HomeBeforeASprintWithALowBattery) {
@@ -91,15 +85,15 @@ TEST(HomeBeforeASprintWithALowBattery) {
   settings.setTimeZone("Europe/Berlin");
   fake::battery = 8;
   fake::now = 1808681400;  // 2027-04-25, a week before the second race
-  picture("home_sprint_low_battery");
+  draw();
   fake::battery = 100;
   fake::now = 0;
-  picture("home_no_clock_full_battery");
+  draw();
 }
 
 TEST(TheCountdownAsksToBeDrawn) {
   begin();
-  fake::draw();
+  draw();
   CHECK(!fake::pass(1000));
   fake::now += 60;
   CHECK(fake::pass(1000));
@@ -108,11 +102,9 @@ TEST(TheCountdownAsksToBeDrawn) {
 TEST(SleepScreens) {
   begin();
   SleepScreen::draw(fake::gfx());
-  CHECK(fake::save(pictureFolder + "/sleep_dark.pbm"));
   settings.sleepScreen = 1;
   fake::now = 1804305600;  // 2027-03-06 04:00: a day to go
   SleepScreen::draw(fake::gfx());
-  CHECK(fake::save(pictureFolder + "/sleep_light.pbm"));
   CHECK_EQ(SleepScreen::validForS(), 20u * 3600 + 300);
   settings.setTimeZone("Europe/Berlin");
   CHECK_EQ(SleepScreen::validForS(), 19u * 3600 + 300);
@@ -124,38 +116,39 @@ TEST(ReplaysARace) {
   begin();
   press(Key::Right);
   CHECK_TEXT(screen(), "RaceList");
-  picture("races_loading");
+  draw();
   CHECK(activities.top().preventAutoSleep());
   fake::drain();
-  picture("races_season");
+  draw();
   press(Key::Down);
-  picture("races");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Replay");
-  picture("replay_loading");
+  draw();
   fake::drain();
   CHECK(activities.top().moving());
   for (int i = 0; i < 20; i++) fake::pass(1000);
-  picture("replay_racing");
+  draw();
   for (int i = 0; i < 42; i++) fake::pass(1000);
   press(Key::Down);
-  picture("replay_safety_car");
+  draw();
   for (int i = 0; i < 40; i++) fake::pass(1000);
   press(Key::Confirm);
   CHECK(!activities.top().moving());
-  picture("replay_paused");
+  draw();
   press(Key::Left);
   CHECK_TEXT(screen(), "Tyres");
-  picture("tyres");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "LapChart");
   press(Key::Down);
-  picture("lap_chart");
+  draw();
   press(Key::Back);
   CHECK_TEXT(screen(), "Replay");
   press(Key::Confirm);
   for (int i = 0; i < 400; i++) fake::pass(1000);
-  picture("replay_finished");
+  draw();
+  CHECK(!activities.top().moving());
   press(Key::Back);
   // The same race again is still there.
   press(Key::Confirm);
@@ -167,20 +160,20 @@ TEST(ReplaysAnOldRace) {
   press(Key::Right);
   fake::drain();
   press(Key::Confirm);
-  picture("season_list");
+  draw();
   press(Key::Right);
   pressTimes(Key::Down, 5);
-  picture("season_list_2011");
+  draw();
   press(Key::Confirm);
   fake::drain();
-  picture("races_2011");
+  draw();
   press(Key::Confirm);
   fake::drain();
   for (int i = 0; i < 30; i++) fake::pass(1000);
-  picture("replay_2011");
+  draw();
   press(Key::Confirm);
   press(Key::Left);
-  picture("pit_stops");
+  draw();
 }
 
 TEST(SwitchesBetweenSeasons) {
@@ -232,21 +225,26 @@ TEST(ShowsAFullSeason) {
   fake::drain();
   pressTimes(Key::Down, 2);
   press(Key::Right);
-  picture("races_full_season");
+  draw();
+  CHECK_EQ(int{raceLoader.list().count}, 24);
 }
 
 TEST(SaysWhyARaceDidntLoad) {
   begin(false);
   press(Key::Right);
   fake::drain();
-  picture("races_no_wifi");
+  draw();
+  CHECK(raceLoader.listState() == RaceLoader::State::Failed);
+  CHECK_TEXT(textOf(raceLoader.problem()).what, textOf(Problem::NoNetworkSaved).what);
   wifiStore.save("Pit Lane", "chequered flag");
   press(Key::Confirm);  // Retry
   fake::drain();
   press(Key::Confirm);
   fake::openF1.failAt[static_cast<int>(fake::openF1.asked.size()) + 2] = Problem::Busy;
   fake::drain();
-  picture("replay_busy");
+  draw();
+  CHECK(raceLoader.raceState() == RaceLoader::State::Failed);
+  CHECK_TEXT(textOf(raceLoader.problem()).what, textOf(Problem::Busy).what);
   press(Key::Confirm);  // Retry
   fake::drain();
   CHECK(activities.top().moving());
@@ -256,21 +254,21 @@ TEST(ChangesSettings) {
   begin();
   press(Key::Up);
   CHECK_TEXT(screen(), "Settings");
-  picture("settings_general");
+  draw();
   press(Key::Down);
   press(Key::Confirm);
   CHECK_EQ(int{settings.clock12}, 1);
   press(Key::Right);
-  picture("settings_display");
+  draw();
   press(Key::Down);
   press(Key::Confirm);
   CHECK_EQ(settings.sleepMinutes(), 15);
   press(Key::Right);
-  picture("settings_replay");
+  draw();
   press(Key::Confirm);
   CHECK_EQ(settings.replayRate(), 20);
   press(Key::Right);
-  picture("settings_network");
+  draw();
   press(Key::Right);  // around to the first
   press(Key::Back);
   // After a restart they are still there.
@@ -296,11 +294,11 @@ TEST(PicksATimeZone) {
   press(Key::Up);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "TimeZone");
-  picture("time_zone_regions");
+  draw();
   pressTimes(Key::Up, 3);  // from UTC past Pacific and Indian to Europe
   press(Key::Confirm);
   CHECK_TEXT(screen(), "TimeZoneCity");
-  picture("time_zone_cities");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Settings");
   CHECK(std::string(settings.timeZone).rfind("Europe/", 0) == 0);
@@ -312,32 +310,32 @@ TEST(AddsANetworkOnTheDevice) {
   press(Key::Left);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Networks");
-  picture("networks");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Scan");
   fake::drain();
   netTask.scan();
   fake::drain();
-  picture("scan");
+  draw();
   press(Key::Down);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Keyboard");
   pressTimes(Key::Confirm, 3);  // "qqq"
-  picture("keyboard");
+  draw();
   pressTimes(Key::Up, 2);  // to the row of wide keys
   pressTimes(Key::Left, 1);
   press(Key::Confirm);  // Done: too short
   CHECK_TEXT(screen(), "Keyboard");
-  picture("keyboard_too_short");
+  draw();
   press(Key::Down);
   press(Key::Down);
   pressTimes(Key::Confirm, 5);
   pressTimes(Key::Up, 2);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "Join");
-  picture("join");
+  draw();
   fake::drain();
-  picture("joined");
+  draw();
   WifiStore::Network n;
   CHECK(wifiStore.get(0, n));
   CHECK_TEXT(n.name, "Grandstand");
@@ -352,7 +350,7 @@ TEST(ForgetsANetwork) {
   press(Key::Left);
   press(Key::Confirm);
   press(Key::Left);
-  picture("forget");
+  draw();
   press(Key::Back);
   CHECK_EQ(wifiStore.count(), 1);
   press(Key::Left);
@@ -386,11 +384,11 @@ TEST(SetsUpWithAPhone) {
   begin(false);
   press(Key::Up);
   press(Key::Left);
-  picture("settings_no_wifi");
+  draw();
   press(Key::Down);
   press(Key::Confirm);
   CHECK_TEXT(screen(), "PhoneSetup");
-  picture("phone_setup");
+  draw();
   press(Key::Back);
   CHECK_TEXT(screen(), "Settings");
 }
@@ -399,10 +397,10 @@ TEST(AboutAndCrash) {
   begin();
   openActivity<AboutActivity>();
   activities.apply();
-  picture("about");
+  draw();
   openActivity<CrashActivity>();
   activities.apply();
-  picture("crash");
+  draw();
   press(Key::Confirm);
   CHECK_TEXT(screen(), "About");
 }

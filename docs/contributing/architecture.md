@@ -34,7 +34,7 @@ A screen is an `Activity`: it gets keys (`onKey`) and time (`tick`), and draws t
 1. Write the class in `src/activities/<group>/`. Take places from `g.width()` and `g.height()`, not from numbers that
    only fit the X3.
 2. Open it with `openActivity<MyActivity>()`; `activities.back()` closes it.
-3. Add a picture of it to `test/test_screens.cpp`.
+3. Add a test of its keys to `test/test_screens.cpp`.
 
 ## Settings
 

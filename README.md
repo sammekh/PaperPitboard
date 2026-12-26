@@ -4,13 +4,13 @@ Formula 1 on an e-paper pocket reader. Free, open source firmware for the **Xtei
 next race, the calendar, the standings, and a replay of nearly every race since 2000.
 
 <p>
-  <img src="test/images/home.png" width="200" alt="Countdown to the next race">
-  <img src="test/images/weekend_sprint.png" width="200" alt="Session times of a race weekend">
-  <img src="test/images/replay_paused.png" width="200" alt="A race replay">
-  <img src="test/images/lap_chart.png" width="200" alt="Lap chart">
+  <img src="docs/images/home.png" width="200" alt="Countdown to the next race">
+  <img src="docs/images/weekend_sprint.png" width="200" alt="Session times of a race weekend">
+  <img src="docs/images/replay_paused.png" width="200" alt="A race replay">
+  <img src="docs/images/lap_chart.png" width="200" alt="Lap chart">
 </p>
 
-*The pictures come from the automated tests, so drivers, teams and results in them are made up.*
+*Drivers, teams and results in these pictures are made up.*
 
 > PaperPitboard is an unofficial, non-commercial fan project and is not associated in any way with the Formula 1
 > companies, the FIA, the teams or Xteink. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX
@@ -82,7 +82,7 @@ Bug reports and pull requests are welcome: start with [docs/contributing](docs/c
 
 ```sh
 git clone --recursive https://github.com/sammekh/PaperPitboard.git
-python test/run.py      # tests and pictures of all screens, no device needed
+python test/run.py      # the tests, no device needed
 pio run                 # builds the firmware
 ```
 

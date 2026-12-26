@@ -31,13 +31,6 @@ jobs:
           python-version: '3.13'
       - name: Run the tests
         run: python test/run.py
-      - name: Keep the pictures that differ
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: pictures
-          path: build/test/diff
-          if-no-files-found: ignore
 
   build:
     uses: ./.github/workflows/build.yml

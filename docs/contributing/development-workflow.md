@@ -12,7 +12,7 @@
 
 4. Write the title like a commit: `feat: show sprint results`, `fix: wrong gap after a red flag`. The first word is
    `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci` or `chore`.
-5. Fill in the template. If a screen changed, the new picture in `test/images` shows it.
+5. Fill in the template. If a screen changed, add a photo of it.
 
 GitHub runs the same checks. A pull request is merged when they pass.
 

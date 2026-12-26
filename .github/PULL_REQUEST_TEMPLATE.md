@@ -4,8 +4,8 @@
 
 **Checks**
 
-- [ ] `python test/run.py` passes. If a screen changed, its new picture is included.
-- [ ] Tried on a device: yes, which one / no
+- [ ] `python test/run.py` passes.
+- [ ] Tried on a device: yes, which one / no. If a screen changed, please add a photo.
 - [ ] If it touches `lib/hal/`, `scripts/install.py` or anything that writes to flash, I explain here why it can't harm
       the device or its other firmware.
 

@@ -10,14 +10,8 @@ python test/run.py Replay       # only tests with "Replay" in their name
 Nearly all code runs in the tests; only `lib/hal`, `main.cpp` and the Wi-Fi code need the device. `FakeDevice` stands
 in for them: it has a clock, a battery, keys and an internet that the test controls. All data in the tests is made up.
 
-`picture("name")` in a test compares the screen with `test/images/name.png`. If one differs, look at
-`build/test/diff`. If the new one is right:
-
-```sh
-python test/run.py --accept
-```
-
-Then commit the pictures with your change.
+The tests press keys and check what happens; `draw()` in between makes sure that a screen can be drawn in that state.
+How it looks isn't checked, so please look at it on a device.
 
 ## The log
 

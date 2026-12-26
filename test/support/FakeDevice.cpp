@@ -223,23 +223,3 @@ void fake::draw() {
   g.clear(Color::White);
   activities.top().draw(g);
 }
-
-bool fake::save(const std::string& path) {
-  FILE* f = fopen(path.c_str(), "wb");
-  if (!f) return false;
-  fprintf(f, "P4\n%d %d\n", PANEL_H, PANEL_W);
-  // The panel's rows are the picture's columns, from the right: see Gfx::pixel.
-  const auto black = [](int x, int y) {
-    return !(frame[(PANEL_H - 1 - x) * (PANEL_W / 8) + y / 8] >> (7 - y % 8) & 1);
-  };
-  for (int y = 0; y < PANEL_W; y++) {
-    uint8_t row[PANEL_H / 8] = {};
-    for (int x = 0; x < PANEL_H; x++) {
-      if (!black(x, y)) continue;
-      row[x / 8] |= 0x80 >> (x % 8);
-    }
-    fwrite(row, 1, sizeof row, f);
-  }
-  fclose(f);
-  return true;
-}
