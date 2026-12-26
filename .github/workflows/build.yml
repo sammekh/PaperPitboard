@@ -1,0 +1,61 @@
+name: Build
+
+# Used by ci.yml and release.yml.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      ref:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Firmware (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    env:
+      CORE: 6.1.19
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
+
+      - name: Install the PlatformIO core and the platform
+        # The platform would install the newest core for itself, which breaks the build:
+        # https://github.com/pioarduino/platform-espressif32/issues/529
+        run: |
+          uv pip install --system "https://github.com/pioarduino/platformio-core/archive/refs/tags/v$CORE.zip"
+          pio pkg install -e ${{ inputs.environment }}
+          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==$CORE"
+          python scripts/platform_requirements.py > requirements.txt
+          uv pip install --system -r requirements.txt
+
+      - name: Build
+        run: pio run -e ${{ inputs.environment }} -j1
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: firmware-${{ inputs.environment }}
+          path: |
+            .pio/build/${{ inputs.environment }}/firmware.bin
+            .pio/build/${{ inputs.environment }}/firmware.elf
+          if-no-files-found: error

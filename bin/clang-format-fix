@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Formats our C++ files. With -g only those changed since the last commit.
+# CLANG_FORMAT names another program than clang-format-21 or clang-format.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+format=${CLANG_FORMAT:-$(command -v clang-format-21 || command -v clang-format || true)}
+# Other versions format some lines differently, and the check on GitHub uses this one.
+if [[ -z $format ]] || ! "$format" --version | grep -q 'version 21\.'; then
+  echo "This needs clang-format 21: python -m pip install 'clang-format==21.*'" >&2
+  exit 1
+fi
+
+# Not what scripts/ generates, and not what comes from elsewhere.
+paths=('*.cpp' '*.h' '*.c'
+  ':!lib/Fonts/*.cpp' ':!lib/Season/BuiltIn.cpp'
+  ':!lib/F1Data/Flags.cpp' ':!lib/F1Data/TimeZones.cpp' ':!lib/F1Data/Tracks.cpp'
+  ':!lib/QrCode/*.c' ':!lib/DnsServer/*.c')
+only=()
+[[ ${1:-} == -g ]] && only=(--modified)
+
+git ls-files -z ${only[@]+"${only[@]}"} -- "${paths[@]}" | xargs -0 -r "$format" -i

@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → General → About
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect? For a wrong replay, please name the season and the race.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Open …
+        2. Press …
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo
+      description: Of the screen, best of all of "It restarted" if it showed that. Make sure no Wi-Fi password is in it.
+  - type: markdown
+    attributes:
+      value: Please never attach a backup of your device. It holds your Wi-Fi passwords.

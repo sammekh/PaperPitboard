@@ -1,0 +1,12 @@
+.pio/
+.dummy/
+build/
+managed_components/
+/CMakeLists.txt
+/sdkconfig*
+/dependencies.lock
+__pycache__/
+scripts/.cache/
+.vscode/
+.idea/
+.DS_Store

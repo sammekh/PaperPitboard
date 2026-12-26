@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaperPitboard setup</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 28px 18px;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #111; background: #fff;
+  }
+  main { max-width: 420px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  p.lead { margin: 0 0 24px; color: #444; }
+  form { display: flex; flex-direction: column; gap: 18px; }
+  label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
+  .hint { font-weight: 400; color: #555; font-size: 14px; }
+  select, input {
+    font: inherit; color: #111; background: #fff; border: 2px solid #111;
+    border-radius: 10px; padding: 12px; min-height: 48px; width: 100%;
+  }
+  select:focus, input:focus { outline: 3px solid #111; outline-offset: 2px; }
+  .row { display: flex; gap: 8px; }
+  .row > :first-child { flex: 1; min-width: 0; }
+  button { font: inherit; font-weight: 600; border-radius: 10px; min-height: 48px; cursor: pointer; }
+  .ghost { background: #eee; color: #111; padding: 0 14px; border: 2px solid #111; }
+  .primary { background: #111; color: #fff; padding: 0 18px; border: 0; }
+  .primary:disabled { opacity: .6; cursor: default; }
+  #status { padding: 14px; border-radius: 10px; }
+  #status.info { background: #eee; }
+  #status.ok { background: #111; color: #fff; }
+  #status.err { border: 3px solid #111; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up PaperPitboard</h1>
+  <p class="lead">Connect it to your Wi-Fi for the race calendar, standings and replays.</p>
+
+  <form id="form" autocomplete="off">
+    <label>Wi-Fi network
+      <span class="row">
+        <select id="net"><option value="">Looking for networks…</option></select>
+        <button type="button" class="ghost" id="rescan">Refresh</button>
+      </span>
+    </label>
+
+    <label id="other" hidden>Network name
+      <input id="name" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </label>
+
+    <label id="secret">Wi-Fi password
+      <span class="row">
+        <input id="password" type="password" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button type="button" class="ghost" id="show" aria-pressed="false">Show</button>
+      </span>
+      <span class="hint">Leave empty if your network has no password.</span>
+    </label>
+
+    <p class="hint" id="zone" style="margin: 0"></p>
+    <div id="status" role="status" aria-live="polite" hidden></div>
+    <button class="primary" id="go" type="submit">Connect</button>
+  </form>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const OTHER = '\u0000other';
+let timeZone = '';
+try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+if (timeZone) $('zone').textContent = 'Times are shown for ' + timeZone.replace(/_/g, ' ') + ', like on this phone.';
+
+function setStatus(kind, text) {
+  const s = $('status');
+  s.className = kind;
+  s.textContent = text;
+  s.hidden = false;
+}
+
+async function loadNetworks() {
+  try {
+    const list = await (await fetch('/networks', { cache: 'no-store' })).json();
+    const sel = $('net'), keep = sel.value;
+    sel.innerHTML = '';
+    if (!list.length) sel.add(new Option('No networks found yet', ''));
+    for (const n of list) sel.add(new Option(n.name + (n.open ? ' (open)' : ''), n.name));
+    sel.add(new Option('Other network…', OTHER));
+    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+    onPick();
+    return list.length;
+  } catch (e) { return 0; }
+}
+
+function onPick() { $('other').hidden = $('net').value !== OTHER; }
+$('net').addEventListener('change', onPick);
+$('rescan').addEventListener('click', async () => {
+  $('net').innerHTML = '<option value="">Searching…</option>';
+  await fetch('/scan', { method: 'POST' }).catch(() => {});
+  setTimeout(loadNetworks, 3500);
+});
+$('show').addEventListener('click', e => {
+  const p = $('password'), on = p.type === 'password';
+  p.type = on ? 'text' : 'password';
+  e.target.textContent = on ? 'Hide' : 'Show';
+  e.target.setAttribute('aria-pressed', on);
+});
+
+let polling = null;
+function stop() { clearInterval(polling); polling = null; }
+async function poll() {
+  try {
+    const s = await (await fetch('/status', { cache: 'no-store' })).json();
+    if (s.state === 'done') { setStatus('ok', 'All set. You can close this page.'); stop(); }
+    else if (s.state === 'failed') { setStatus('err', s.text); stop(); $('go').disabled = false; }
+  } catch (e) {
+    // The device may change its radio channel while it joins your network, which
+    // can cut this connection for a moment. Its screen shows the result.
+    setStatus('info', 'Connecting… If this page stops updating, look at the device: it shows the result.');
+  }
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('net').value === OTHER ? $('name').value : $('net').value;
+  if (!name) { setStatus('err', 'Pick your Wi-Fi network first.'); return; }
+  $('go').disabled = true;
+  setStatus('info', 'Connecting to ' + name + '…');
+  try {
+    await fetch('/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, password: $('password').value, timeZone }) });
+  } catch (e) {}
+  if (!polling) polling = setInterval(poll, 1000);
+});
+
+(async () => { if (!(await loadNetworks())) setTimeout(loadNetworks, 3000); })();
+</script>
+</body>
+</html>

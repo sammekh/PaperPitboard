@@ -1,0 +1,62 @@
+name: Release
+
+# Publishing a release on GitHub builds the firmware and attaches it.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: The tag matches the version in platformio.ini
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(sed -n 's/^version = //p' platformio.ini | head -n1)"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python test/run.py
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+    with:
+      environment: release
+      ref: ${{ github.event.release.tag_name }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware-release
+          path: dist
+      - name: Attach the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          name="paperpitboard-${TAG#v}-x3"
+          mv dist/firmware.bin "dist/$name.bin"
+          mv dist/firmware.elf "dist/$name.elf"
+          cp scripts/install.py dist/
+          cp freeink-sdk/LICENSE licenses/FreeInk-SDK-LICENSE.txt
+          cp freeink-sdk/NOTICE licenses/FreeInk-SDK-NOTICE.txt
+          zip -r dist/licenses.zip LICENSE licenses
+          (cd dist && sha256sum -- * > SHA256SUMS.txt)
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
