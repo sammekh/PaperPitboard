@@ -65,12 +65,12 @@ class FakeDevice(install.Device):
         self.flash[at : at + len(data)] = data
 
     def run(self, *args, **_):
-        if args[0] == "flash_id":
+        if args[0] == "flash-id":
             return "Detected flash size: 16MB"
-        if args[0] == "read_flash":
+        if args[0] == "read-flash":
             at, size = int(args[1], 16), int(args[2], 16)
             Path(args[3]).write_bytes(self.flash[at : at + size])
-        if args[0] == "write_flash":
+        if args[0] == "write-flash":
             data = Path(args[-1]).read_bytes()
             self.writes.append((int(args[-2], 16), len(data)))
             self.put(int(args[-2], 16), data)
@@ -150,6 +150,16 @@ class Install(unittest.TestCase):
         ota = bytearray(note(1, 2))
         ota[install.SECTOR + 28] ^= 1
         self.assertEqual(install.starting_slot(bytes(ota)), 0)
+
+    def test_speaks_to_old_and_new_esptool(self):
+        write = ("COM_3", "no-reset", "write-flash", "--flash-size", "keep", "0x780000", "my_new-file.bin")
+        start = ["--chip", "esp32c3", "-b", "921600", "--after"]
+        end = ["keep", "0x780000", "my_new-file.bin"]
+        new = [*start, "no-reset", "--port", "COM_3", "write-flash", "--flash-size", *end]
+        old = [*start, "no_reset", "--port", "COM_3", "write_flash", "--flash_size", *end]
+        self.assertEqual(install.esptool_args("5.7.0", *write), new)
+        self.assertEqual(install.esptool_args("4.14.0", *write), old)
+        self.assertNotIn("--port", install.esptool_args("5.7.0", None, "no-reset", "flash-id"))
 
     def test_names(self):
         self.assertEqual(install.name_of(image("reader")), "reader")

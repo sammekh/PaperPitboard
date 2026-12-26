@@ -69,7 +69,7 @@ six hours.
 
 The X3 has room for two. To start the other one, hold **Back** (the left one of the four keys) and the side key **Up**
 together while you switch the device on. Whether the other firmware can switch back depends on that firmware; from a
-computer it always works: `python install.py switch`.
+computer it always works: `py install.py switch` (macOS, Linux: `python3 install.py switch`).
 
 ## When something is wrong
 

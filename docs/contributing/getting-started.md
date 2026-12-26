@@ -1,5 +1,7 @@
 # Getting started
 
+Where a command says `python`, write `py` on Windows and `python3` on macOS and Linux.
+
 ## Get the code
 
 ```sh

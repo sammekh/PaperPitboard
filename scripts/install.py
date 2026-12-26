@@ -1,11 +1,13 @@
 """Installs PaperPitboard on an Xteink X3 over the USB cable, and puts backups back.
 
-    pip install esptool
-    python install.py paperpitboard-1.0.0-x3.bin    back up, install and start it
-    python install.py backup                        only save a copy of the whole device
-    python install.py restore x3-backup-....bin     put such a copy back
-    python install.py switch                        start the other firmware on the device
-    python install.py info                          show what is on the device, change nothing
+    py -m pip install esptool
+    py install.py paperpitboard-1.0.0-x3.bin    back up, install and start it
+    py install.py backup                        only save a copy of the whole device
+    py install.py restore x3-backup-....bin     put such a copy back
+    py install.py switch                        start the other firmware on the device
+    py install.py info                          show what is on the device, change nothing
+
+On macOS and Linux write python3 instead of py.
 
 The X3 has room for two firmwares. PaperPitboard always goes into place 2 and
 replaces what is there; the firmware in place 1 stays. Nothing else is touched:
@@ -14,6 +16,7 @@ not the start-up program, not the table of places, not the settings.
 
 import argparse
 import datetime
+import importlib.metadata
 import struct
 import subprocess
 import sys
@@ -27,6 +30,7 @@ SECTOR = 0x1000
 ESP32_C3 = 5  # in the header of an image
 MARK = b"PaperPitboard/"
 OUR_PLACE = 2  # always the same one, so nobody has to wonder where it is
+PYTHON = "py" if sys.platform == "win32" else "python3"
 
 
 class Stop(Exception):
@@ -102,41 +106,49 @@ def check_image(data, room=None):
 # ---------------------------------------------------------------- the device
 
 
+def esptool_args(version, port, after, command, *args):
+    """What to call esptool with. Before version 5 its names had _ instead of -."""
+    if int(version.split(".")[0]) < 5:
+        after, command = after.replace("-", "_"), command.replace("-", "_")
+        args = ["--" + a[2:].replace("-", "_") if a.startswith("--") else a for a in args]
+    return ["--chip", "esp32c3", "-b", "921600", "--after", after, *(["--port", port] if port else []), command, *args]
+
+
 class Device:
     def __init__(self, port):
         self.port = port
 
-    def run(self, *args, show=False, after="no_reset"):
-        cmd = [sys.executable, "-m", "esptool", "--chip", "esp32c3", "-b", "921600", "--after", after]
-        if self.port:
-            cmd += ["--port", self.port]
-        done = subprocess.run(cmd + list(args), capture_output=not show, text=True)
+    def run(self, *args, show=False, after="no-reset"):
+        try:
+            version = importlib.metadata.version("esptool")
+        except importlib.metadata.PackageNotFoundError:
+            raise Stop(f"esptool is missing. Install it with: {PYTHON} -m pip install esptool") from None
+        cmd = [sys.executable, "-m", "esptool", *esptool_args(version, self.port, after, *args)]
+        done = subprocess.run(cmd, capture_output=not show, text=True)
         if done.returncode:
             text = "" if show else (done.stdout + done.stderr).strip()
-            if "No module named esptool" in text:
-                raise Stop("esptool is missing. Install it with: pip install esptool")
             raise Stop(f"{text}\n\nThe device didn't answer. Is it switched on (not asleep) and is the cable a data cable?")
         return "" if show else done.stdout
 
     def read(self, offset, size, show=False):
         with tempfile.TemporaryDirectory() as folder:
             to = Path(folder) / "part.bin"
-            self.run("read_flash", hex(offset), hex(size), str(to), show=show)
+            self.run("read-flash", hex(offset), hex(size), str(to), show=show)
             data = to.read_bytes()
         if len(data) != size:
             raise Stop("Reading the device stopped too early. Try again.")
         return data
 
     def write(self, offset, file, show=False):
-        self.run("write_flash", "--flash_size", "keep", hex(offset), str(file), show=show)
-        self.run("verify_flash", hex(offset), str(file))
+        self.run("write-flash", "--flash-size", "keep", hex(offset), str(file), show=show)
+        self.run("verify-flash", hex(offset), str(file))
 
     def look(self):
         """Checks that this is an X3 whose flash may be written. Returns its places."""
-        text = self.run("flash_id")
+        text = self.run("flash-id")
         if "16MB" not in text:
             raise Stop("This device doesn't have the X3's 16 MB of flash. Nothing was changed.")
-        safe = self.run("get_security_info").lower()
+        safe = self.run("get-security-info").lower()
         if "secure boot: enabled" in safe or "flash encryption: enabled" in safe:
             raise Stop("This device is locked to its own firmware. Nothing was changed.")
         self.slots, self.ota_at = find_slots(read_table(self.read(TABLE_AT, TABLE_SIZE)))
@@ -158,7 +170,7 @@ class Device:
         self.restart()
 
     def restart(self):
-        self.run("read_mac", after="hard_reset")
+        self.run("read-mac", after="hard-reset")
 
 
 def ask(question, yes):
@@ -216,14 +228,14 @@ def install(device, args):
 
 def restore(device, args):
     if not args.file:
-        raise Stop("Which backup? python install.py restore x3-backup-....bin")
+        raise Stop(f"Which backup? {PYTHON} install.py restore x3-backup-....bin")
     file = Path(args.file)
     if not file.is_file():
         raise Stop(f"There is no file {file}")
     data = file.read_bytes()
     if len(data) != FLASH_SIZE or data[0] != 0xE9 or not read_table(data[TABLE_AT : TABLE_AT + TABLE_SIZE]):
         raise Stop("That file isn't a complete backup of an X3.")
-    if "16MB" not in device.run("flash_id"):
+    if "16MB" not in device.run("flash-id"):
         raise Stop("This device doesn't have the X3's 16 MB of flash. Nothing was changed.")
     print("Everything on the device is replaced by the backup, settings included.")
     print("Use a backup of this very device. Leave the cable in until it is done.")

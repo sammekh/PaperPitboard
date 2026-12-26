@@ -49,9 +49,11 @@ You need an Xteink X3, a USB-C data cable, and a computer with [Python](https://
 3. Open a terminal in that folder and run:
 
    ```sh
-   python -m pip install esptool
-   python install.py paperpitboard-<version>-x3.bin
+   py -m pip install esptool
+   py install.py paperpitboard-<version>-x3.bin
    ```
+
+   On macOS and Linux write `python3` instead of `py`.
 
 The X3 has two places for firmware. The script first saves a copy of your whole device, then installs PaperPitboard
 into **place 2**. What is in place 1 stays. [docs/installing.md](docs/installing.md) has the details, and
@@ -82,8 +84,8 @@ Bug reports and pull requests are welcome: start with [docs/contributing](docs/c
 
 ```sh
 git clone --recursive https://github.com/sammekh/PaperPitboard.git
-python test/run.py      # the tests, no device needed
-pio run                 # builds the firmware
+py test/run.py      # the tests, no device needed (macOS, Linux: python3)
+pio run             # builds the firmware
 ```
 
 ## Thanks

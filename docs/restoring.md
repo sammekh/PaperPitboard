@@ -1,6 +1,6 @@
 # Going back
 
-From easy to thorough:
+From easy to thorough. The commands are for Windows; on macOS and Linux write `python3` instead of `py`.
 
 ## Start the firmware you had before
 
@@ -8,7 +8,7 @@ If it was in place 1, it is still on the device. Hold **Back** and the side key 
 computer:
 
 ```sh
-python install.py switch
+py install.py switch
 ```
 
 ## Put the whole device back as it was
@@ -17,7 +17,7 @@ This needs the backup the script made at the first installation. Use the backup 
 that belong to it.
 
 ```sh
-python install.py restore x3-backup-<date>.bin
+py install.py restore x3-backup-<date>.bin
 ```
 
 Leave the cable in until it is done, about five minutes. Afterwards everything is as on the day of the backup.
@@ -25,7 +25,7 @@ Leave the cable in until it is done, about five minutes. Afterwards everything i
 If you don't have the script any more, esptool alone does the same:
 
 ```sh
-python -m esptool --chip esp32c3 -b 921600 write_flash 0x0 x3-backup-<date>.bin
+py -m esptool --chip esp32c3 -b 921600 write-flash 0x0 x3-backup-<date>.bin
 ```
 
 ## Without a backup

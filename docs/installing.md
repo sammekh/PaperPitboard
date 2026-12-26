@@ -1,7 +1,7 @@
 # Installing
 
 The short version is in the [README](../README.md#install). This page explains what happens and what to do if it
-doesn't work.
+doesn't work. The commands are for Windows; on macOS and Linux write `python3` instead of `py`.
 
 ## What the script does
 
@@ -18,7 +18,7 @@ doesn't work.
 PaperPitboard always goes into **place 2**; whatever is in place 1 stays, with its settings. If the firmware you use
 now is in place 2, it is replaced. The script says so before it asks, and the backup still has it.
 
-To see what is where without changing anything: `python install.py info`. If you want to keep what is in place 2, add
+To see what is where without changing anything: `py install.py info`. If you want to keep what is in place 2, add
 `--place 1`; then the firmware in place 1 is replaced instead.
 
 ## Updating
@@ -35,6 +35,18 @@ The script finds it. With several devices connected, name it:
   again.
 - macOS: `--port /dev/cu.usbmodem…` (`ls /dev/cu.*`)
 
+## Python or esptool can't be installed or found
+
+- Windows says "Python was not found": write `py`, not `python`. If `py` isn't found either, install Python from
+  [python.org](https://www.python.org/downloads/) and open a new terminal.
+- "externally-managed-environment" (macOS, Linux): give esptool a folder of its own, and use that folder's Python:
+
+  ```sh
+  python3 -m venv venv
+  venv/bin/python -m pip install esptool
+  venv/bin/python install.py paperpitboard-<version>-x3.bin
+  ```
+
 ## It doesn't find the device
 
 - Is it awake? The USB port is off while it sleeps. Press the power key; set "Sleep after" to "Never" if it keeps
@@ -47,4 +59,4 @@ The script finds it. With several devices connected, name it:
 
 If you know what you are doing: read the partition table, write the `.bin` to the `ota_0` or `ota_1` partition that
 doesn't start, and set the start entry with ESP-IDF's `otatool.py switch_ota_partition`. Never write it to `0x0`, and
-never use `erase_flash`.
+never use `erase-flash`.
