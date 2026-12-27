@@ -10,3 +10,6 @@ scripts/.cache/
 .vscode/
 .idea/
 .DS_Store
+
+# Copies of a whole device: they hold Wi-Fi passwords.
+x3-backup-*.bin
