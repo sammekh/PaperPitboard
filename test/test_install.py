@@ -85,40 +85,62 @@ class Install(unittest.TestCase):
         self.file = self.folder / "new.bin"
         self.file.write_bytes(image("PaperPitboard", 0x3000))
 
-    def install(self, device, place=install.OUR_PLACE, no_backup=True):
+    def install(self, device, place=None, no_backup=True):
         install.install(
             device,
             argparse.Namespace(what=str(self.file), place=place, no_backup=no_backup, yes=True, folder=self.folder),
         )
         device.look()
 
-    def test_always_goes_into_place_2(self):
-        for ota in (note(0, 0), note(1, 0), note(1, 2), note(3, 2)):
-            for first, second in (("reader", None), ("reader", "other"), ("PaperPitboard", "reader"), (None, "reader")):
+    def test_keeps_the_firmware_in_use(self):
+        ours = "PaperPitboard"
+        for first, second, ota, goes_to in (
+            ("reader", None, note(0, 0), 1),  # new on the device: the place that isn't in use
+            ("reader", "other", note(1, 0), 1),
+            ("reader", "other", note(3, 2), 1),
+            ("reader", "other", note(1, 2), 0),
+            (None, "reader", note(1, 2), 0),
+            (None, "reader", note(0, 0), 0),  # the empty place is noted, so the device starts the other one
+            (ours, "reader", note(1, 0), 0),  # an update: where it is, in use or not
+            (ours, "reader", note(1, 2), 0),
+            ("reader", ours, note(1, 0), 1),
+            ("reader", ours, note(1, 2), 1),
+            (ours, ours, note(1, 0), 1),  # twice
+            (ours, ours, note(1, 2), 0),
+        ):
+            with self.subTest(first=first, second=second, goes_to=goes_to):
                 d = FakeDevice(first, second, ota)
                 started = install.starting_slot(ota)
                 self.install(d)
-                self.assertEqual(d.starts, 1)
-                self.assertEqual(d.names, [first, "PaperPitboard"])
+                self.assertEqual(d.starts, goes_to)
+                self.assertEqual(d.names[goes_to], ours)
+                self.assertEqual(d.names[1 - goes_to], (first, second)[1 - goes_to])
                 # The app and, if the other place started before, one sector of the note. Nothing else.
-                self.assertEqual(d.writes[0], (0x780000, 0x3000))
-                self.assertEqual(len(d.writes), 1 if started == 1 else 2)
-                if started == 0:
+                self.assertEqual(d.writes[0], ((0x10000, 0x780000)[goes_to], 0x3000))
+                self.assertEqual(len(d.writes), 1 if started == goes_to else 2)
+                if started != goes_to:
                     self.assertIn(d.writes[1], ((0xE000, 0x1000), (0xF000, 0x1000)))
 
+    def test_updates_stay_in_their_place(self):
+        d = FakeDevice("reader", "other", note(1, 2))
+        for _ in range(3):
+            self.install(d)
+            self.assertEqual(d.names, ["PaperPitboard", "other"])
+            self.assertEqual(d.starts, 0)
+
     def test_warns_before_the_running_firmware_goes(self):
-        for second, ota, warns in (("reader", note(1, 2), True), ("reader", note(1, 0), False),
-                                   ("PaperPitboard", note(1, 2), False)):
+        for second, place, warns in (("reader", 2, True), ("reader", 1, False), ("reader", None, False),
+                                     ("PaperPitboard", 2, False), ("PaperPitboard", None, False)):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                self.install(FakeDevice("other", second, ota))
+                self.install(FakeDevice("other", second, note(1, 2)), place=place)
             self.assertEqual("running now!" in out.getvalue(), warns)
 
-    def test_place_1_only_when_asked(self):
+    def test_another_place_only_when_asked(self):
         d = FakeDevice("reader", "other", note(1, 2))
-        self.install(d, place=1)
-        self.assertEqual(d.names, ["PaperPitboard", "other"])
-        self.assertEqual(d.starts, 0)
+        self.install(d, place=2)
+        self.assertEqual(d.names, ["reader", "PaperPitboard"])
+        self.assertEqual(d.starts, 1)
 
     def test_backup_and_restore(self):
         d = FakeDevice("reader", None, note(1, 0))

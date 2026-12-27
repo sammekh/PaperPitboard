@@ -56,8 +56,8 @@ You need an Xteink X3, a USB-C data cable, and a computer with [Python](https://
    On macOS and Linux write `python3` instead of `py`.
 
 The X3 has two places for firmware. The script first saves a copy of your whole device, then installs PaperPitboard
-into **place 2**. What is in place 1 stays. [docs/installing.md](docs/installing.md) has the details, and
-[docs/restoring.md](docs/restoring.md) explains how to go back.
+into the place that isn't in use, so the firmware you have now stays. [docs/installing.md](docs/installing.md) has the
+details, and [docs/restoring.md](docs/restoring.md) explains how to go back.
 
 You install it at your own risk: there is no warranty, and Xteink doesn't support other firmware.
 

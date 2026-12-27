@@ -4,8 +4,8 @@ From easy to thorough. The commands are for Windows; on macOS and Linux write `p
 
 ## Start the firmware you had before
 
-If it was in place 1, it is still on the device. Hold **Back** and the side key **Up** while switching on, or from a
-computer:
+It is still on the device, unless you chose its place yourself with `--place`. Hold **Back** and the side key **Up**
+while switching on, or from a computer:
 
 ```sh
 py install.py switch

@@ -12,19 +12,20 @@ doesn't work. The commands are for Windows; on macOS and Linux write `python3` i
 2. It shows what is on the device and where PaperPitboard will go, and asks you.
 3. It saves a copy of the whole flash as `x3-backup-<date>.bin`. Keep this file. **Don't share it**: it holds your
    Wi-Fi passwords.
-4. It writes PaperPitboard into place 2, reads it back and compares.
+4. It writes PaperPitboard into its place, reads it back and compares.
 5. It notes that this place starts from now on.
 
-PaperPitboard always goes into **place 2**; whatever is in place 1 stays, with its settings. If the firmware you use
-now is in place 2, it is replaced. The script says so before it asks, and the backup still has it.
+The first time, PaperPitboard goes into the place that **isn't in use**. The firmware you use now stays, with its
+settings. If there is an older one in the other place, it is replaced. The script says so before it asks, and the
+backup still has it.
 
-To see what is where without changing anything: `py install.py info`. If you want to keep what is in place 2, add
-`--place 1`; then the firmware in place 1 is replaced instead.
+To see what is where without changing anything: `py install.py info`. To choose the place yourself, add `--place 1` or
+`--place 2`.
 
 ## Updating
 
-Run the same command with the newer file. PaperPitboard is replaced where it is; settings and Wi-Fi networks stay.
-If you still have your first backup, `--no-backup` skips making another.
+Run the same command with the newer file. PaperPitboard is replaced where it is; the other firmware, your
+settings and the Wi-Fi networks stay. If you still have your first backup, `--no-backup` skips making another.
 
 ## Finding the port
 

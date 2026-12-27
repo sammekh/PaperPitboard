@@ -9,9 +9,10 @@
 
 On macOS and Linux write python3 instead of py.
 
-The X3 has room for two firmwares. PaperPitboard always goes into place 2 and
-replaces what is there; the firmware in place 1 stays. Nothing else is touched:
-not the start-up program, not the table of places, not the settings.
+The X3 has room for two firmwares. The first time, PaperPitboard goes into the place
+that isn't in use, so the firmware you have now stays. After that it is updated where
+it is. Nothing else is touched: not the start-up program, not the table of places, not
+the settings.
 """
 
 import argparse
@@ -29,7 +30,7 @@ TABLE_AT, TABLE_SIZE = 0x8000, 0xC00
 SECTOR = 0x1000
 ESP32_C3 = 5  # in the header of an image
 MARK = b"PaperPitboard/"
-OUR_PLACE = 2  # always the same one, so nobody has to wonder where it is
+NAME = "PaperPitboard"
 PYTHON = "py" if sys.platform == "win32" else "python3"
 
 
@@ -92,6 +93,13 @@ def name_of(head):
     name = head[0x50:0x70].split(b"\0")[0].decode("ascii", "replace")
     # What many firmwares are called because their build tool never set a name.
     return "another firmware" if name in ("", "arduino-lib-builder") else name
+
+
+def choose_slot(names, starts):
+    """Where PaperPitboard goes, 0 or 1, so that the other firmware in use stays."""
+    if names.count(NAME) == 1:
+        return names.index(NAME)  # an update
+    return 1 - starts if names[starts] else starts
 
 
 def check_image(data, room=None):
@@ -206,12 +214,12 @@ def install(device, args):
     device.look()
     print("On the device now:")
     device.show()
-    slot = args.place - 1
+    slot = args.place - 1 if args.place else choose_slot(device.names, device.starts)
     offset, room = device.slots[slot]
     check_image(image, room)
     old, other = device.names[slot], device.names[1 - slot]
     print(f"\nPaperPitboard goes into place {slot + 1}" + (f" and replaces {old} there." if old else "."))
-    if old and old != "PaperPitboard" and slot == device.starts:
+    if old and old != NAME and slot == device.starts:
         print("That is the firmware running now! Only the backup will still have it.")
     if other:
         print(f"What is in place {2 - slot} stays: {other}.")
@@ -267,7 +275,7 @@ def main():
     p.add_argument("what", help="a firmware file, or: backup, restore, switch, info")
     p.add_argument("file", nargs="?", help="the backup, for restore")
     p.add_argument("--port", help="the USB port, such as COM3 or /dev/ttyACM0 (found by itself if left out)")
-    p.add_argument("--place", type=int, choices=(1, 2), default=OUR_PLACE, help="which firmware place to write (2)")
+    p.add_argument("--place", type=int, choices=(1, 2), help="which firmware place to write (chosen by itself if left out)")
     p.add_argument("--folder", default=".", help="where backups are saved")
     p.add_argument("--no-backup", action="store_true", help="skip the backup: only if you have one already")
     p.add_argument("--yes", action="store_true", help="don't ask")
